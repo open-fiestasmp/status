@@ -407,6 +407,17 @@
     return true;
   }
 
+  function showNativeIncidentSection(show) {
+    var main = document.querySelector("#sapper main");
+    if (!main) return;
+    Array.prototype.forEach.call(main.querySelectorAll("section"), function (section) {
+      var heading = section.querySelector(":scope > h2");
+      if (heading && heading.textContent.trim().toLowerCase() === "active incidents") {
+        section.classList.toggle("fiesta-hidden-native-status", !show);
+      }
+    });
+  }
+
   function renderAll() {
     var main = document.querySelector("#sapper main");
     if (!main || !decorateShell(main)) return false;
@@ -418,6 +429,7 @@
   function renderIssues(issues) {
     var root = document.getElementById("fiesta-status-banner");
     if (!root) return;
+    showNativeIncidentSection(false);
     root.replaceChildren();
     (issues || []).forEach(function (issue) {
       var labels = (issue.labels || []).map(function (label) { return label.name; });
@@ -425,7 +437,8 @@
       var banner = node("article", "fiesta-alert ms-callout-info" + (maintenance ? "" : " is-incident"));
       banner.appendChild(node("span", "fiesta-alert-mark", maintenance ? "MAINTENANCE" : "INCIDENT"));
       var copy = node("div", "fiesta-alert-copy");
-      copy.appendChild(node("h2", "", issue.title));
+      var title = String(issue.title || "").replace(/^[^A-Za-z0-9]+/, "").trim();
+      copy.appendChild(node("h2", "", title || "Status update"));
       var body = String(issue.body || "").replace(/<!--[\s\S]*?-->/g, "").trim();
       var summary = body.split(/\n\s*\n/).map(function (paragraph) { return paragraph.trim(); }).filter(Boolean)[0];
       if (summary) copy.appendChild(node("p", "", summary.slice(0, 240)));
@@ -457,7 +470,7 @@
         renderIssues(Array.from(byNumber.values()));
       })
       .catch(function () {
-        // The status cards remain usable if the public GitHub Issues API is unavailable.
+        showNativeIncidentSection(true);
       });
   }
 
