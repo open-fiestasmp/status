@@ -66,12 +66,12 @@ status-website:
   logoUrl: https://fiestamc.neocities.org/assets/img/icon-192.png
   favicon: https://fiestamc.neocities.org/assets/img/favicon-32.png
   theme: dark
-  themeUrl: https://open-fiestasmp.github.io/status/assets/fiesta-status-theme.css
+  themeUrl: https://open-fiestasmp.github.io/status/fiesta-status-theme.css
   introTitle: "FiestaSMP infrastructure status"
   introMessage: "Live checks cover the player-facing Java and Bedrock endpoints, web pages, login, and BlueMap. Checks run on GitHub Actions."
   customBodyHtml: '<div id="fiesta-status-banner" class="fiesta-banner-region" aria-live="polite"></div>'
   scripts:
-    - src: https://open-fiestasmp.github.io/status/assets/fiesta-status.js
+    - src: https://open-fiestasmp.github.io/status/fiesta-status.js
   navbar:
     - title: Status
       href: https://open-fiestasmp.github.io/status/
