@@ -783,6 +783,8 @@ def commit_file(path: Path, message: str) -> None:
 def update_repo(results: list[dict[str, Any]]) -> None:
     if not os.environ.get("GH_TOKEN", "").strip():
         raise RuntimeError("GH_TOKEN is required for --update")
+    git_run(["config", "--local", "user.name", "FiestaSMP Status Bot"])
+    git_run(["config", "--local", "user.email", "status-bot@users.noreply.github.com"])
     HISTORY.mkdir(parents=True, exist_ok=True)
     now = now_utc()
     state = read_state()
@@ -847,8 +849,6 @@ def update_repo(results: list[dict[str, Any]]) -> None:
     rows = summary_rows(results, state, all_issues, now)
     STATE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     SUMMARY_PATH.write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    git_run(["config", "--local", "user.name", "FiestaSMP Status Bot"])
-    git_run(["config", "--local", "user.email", "status-bot@users.noreply.github.com"])
     commit_file(STATE_PATH, "Update probe state [skip ci]")
     commit_file(SUMMARY_PATH, "Update status summary [skip ci] [upptime]")
     git_run(["push", "origin", "HEAD:master"])
