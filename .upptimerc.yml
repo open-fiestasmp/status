@@ -66,12 +66,12 @@ status-website:
   logoUrl: https://open-fiestasmp.github.io/server-icon.webp
   favicon: https://open-fiestasmp.github.io/assets/img/favicon-32.png
   theme: dark
-  themeUrl: https://open-fiestasmp.github.io/status/fiesta-status-theme.css?v=20261228-minute-uptime
+  themeUrl: https://open-fiestasmp.github.io/status/fiesta-status-theme-20261228.css
   introTitle: "FiestaSMP server status"
   introMessage: "Live uptime checks for Java, Bedrock, Luna, the website, login, and BlueMap. Probes run every five minutes from GitHub Actions; reachability can vary by location."
   customBodyHtml: '<div id="fiesta-status-banner" class="fiesta-banner-region" aria-live="polite"></div>'
   scripts:
-    - src: https://open-fiestasmp.github.io/status/fiesta-status.js?v=20261228-minute-uptime
+    - src: https://open-fiestasmp.github.io/status/fiesta-status-20261228.js
   navbar:
     - title: Status
       href: https://open-fiestasmp.github.io/status/
