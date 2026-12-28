@@ -380,6 +380,158 @@ html body {
   font-size: 0.72rem;
 }
 
+.fiesta-uptime-details {
+  margin-top: 0.65rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.fiesta-uptime-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0 0.1rem;
+  color: var(--gold-hover);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.fiesta-uptime-summary::-webkit-details-marker {
+  display: none;
+}
+
+.fiesta-uptime-summary::before {
+  content: "+";
+  margin-right: 0.15rem;
+  color: var(--text-faint);
+}
+
+.fiesta-uptime-details[open] .fiesta-uptime-summary::before {
+  content: "−";
+}
+
+.fiesta-uptime-summary-hint {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: 0.67rem;
+  font-weight: 400;
+}
+
+.fiesta-uptime-panel {
+  padding: 0.6rem 0 0.2rem;
+}
+
+.fiesta-timeline-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.55rem;
+}
+
+.fiesta-timeline-button {
+  min-width: 2.3rem;
+  padding: 0.24rem 0.4rem;
+  border: 1px solid var(--border-medium);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.68rem;
+  cursor: pointer;
+}
+
+.fiesta-timeline-button:hover,
+.fiesta-timeline-button.is-selected {
+  border-color: var(--gold-border);
+  color: var(--gold-hover);
+}
+
+.fiesta-uptime-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--fiesta-bar-count), minmax(2px, 1fr));
+  gap: 2px;
+  min-height: 2.15rem;
+}
+
+.fiesta-uptime-bar {
+  display: block;
+  min-width: 2px;
+  min-height: 2.15rem;
+  background: var(--border-medium);
+}
+
+.fiesta-uptime-bar.is-up {
+  background: var(--green-glow);
+}
+
+.fiesta-uptime-bar.is-down {
+  background: var(--red);
+}
+
+.fiesta-uptime-bar.is-mixed {
+  background: var(--gold-hover);
+}
+
+.fiesta-uptime-bar.is-unknown {
+  background: var(--border-medium);
+}
+
+.fiesta-timeline-axis,
+.fiesta-timeline-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.45rem;
+  color: var(--text-faint);
+  font-size: 0.63rem;
+}
+
+.fiesta-timeline-axis {
+  margin-top: 0.2rem;
+}
+
+.fiesta-timeline-legend {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 0.55rem;
+}
+
+.fiesta-timeline-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.fiesta-timeline-key i {
+  display: inline-block;
+  width: 0.48rem;
+  height: 0.48rem;
+  background: var(--border-medium);
+}
+
+.fiesta-timeline-key i.is-up {
+  background: var(--green-glow);
+}
+
+.fiesta-timeline-key i.is-down {
+  background: var(--red);
+}
+
+.fiesta-timeline-key i.is-mixed {
+  background: var(--gold-hover);
+}
+
+.fiesta-uptime-message {
+  margin: 0.5rem 0 0;
+  color: var(--text-faint);
+  font-size: 0.65rem;
+  line-height: 1.45;
+}
+
+.fiesta-uptime-panel .fiesta-uptime-message + .fiesta-uptime-message {
+  margin-top: 0.25rem;
+}
+
 .fiesta-core-note {
   margin: 0;
   padding: 0.8rem 0.9rem;
