@@ -63,12 +63,12 @@ sites:
 status-website:
   baseUrl: /status
   name: "FiestaSMP Status • Open-FiestaSMP"
-  logoUrl: https://fiestamc.neocities.org/assets/img/icon-192.png
-  favicon: https://fiestamc.neocities.org/assets/img/favicon-32.png
+  logoUrl: https://open-fiestasmp.github.io/server-icon.webp
+  favicon: https://open-fiestasmp.github.io/assets/img/favicon-32.png
   theme: dark
   themeUrl: https://open-fiestasmp.github.io/status/fiesta-status-theme.css
-  introTitle: "FiestaSMP infrastructure status"
-  introMessage: "Live checks cover the player-facing Java and Bedrock endpoints, web pages, login, and BlueMap. Checks run on GitHub Actions."
+  introTitle: "FiestaSMP server status"
+  introMessage: "Live uptime checks for Java, Bedrock, Luna, the website, login, and BlueMap. Probes run every five minutes from GitHub Actions; reachability can vary by location."
   customBodyHtml: '<div id="fiesta-status-banner" class="fiesta-banner-region" aria-live="polite"></div>'
   scripts:
     - src: https://open-fiestasmp.github.io/status/fiesta-status.js
@@ -76,19 +76,23 @@ status-website:
     - title: Status
       href: https://open-fiestasmp.github.io/status/
     - title: Home
-      href: https://fiestamc.neocities.org/
-    - title: Rules
-      href: https://fiestamc.neocities.org/terms.html
+      href: https://open-fiestasmp.github.io/
+    - title: Rules & Terms
+      href: https://open-fiestasmp.github.io/terms.html
     - title: Gallery
-      href: https://fiestamc.neocities.org/gallery.html
+      href: https://open-fiestasmp.github.io/gallery.html
     - title: Downloads
-      href: https://fiestamc.neocities.org/downloads.html
+      href: https://open-fiestasmp.github.io/downloads.html
     - title: Live Map
       href: https://fiesta.debarkak.xyz/map/
     - title: News & Updates
-      href: https://fiestamc.neocities.org/news/
-    - title: Support
-      href: https://fiestamc.neocities.org/contactsupport.html
+      href: https://open-fiestasmp.github.io/news/
+    - title: Team
+      href: https://open-fiestasmp.github.io/team.html
+    - title: Socials & Streams
+      href: https://open-fiestasmp.github.io/socials.html
+    - title: Support & Tickets
+      href: https://open-fiestasmp.github.io/contactsupport.html
 
 i18n:
   allSystemsOperational: "All configured FiestaSMP systems are operational."
