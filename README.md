@@ -22,7 +22,7 @@ Oracle/Luna UDP 19133 did not answer the RakNet check and is not presented as a 
 3. In Settings → Pages, select Deploy from a branch, then select gh-pages and /(root). The Static Site workflow creates that branch on its first successful run.
 4. Add the DISCORD_WEBHOOK_URL repository secret for outage and recovery notifications. Without it, status checks and issues still work.
 
-The custom Java/RakNet workflow runs every five minutes and can also be started manually. Outages and recoveries open or close Upptime status-labeled issues. The maintenance dispatcher opens/closes scheduled issues labeled maintenance and status; the page surfaces these at the top even if game endpoints are all down.
+The custom Java/RakNet workflow runs every five minutes and can also be started manually. The status page checks for new results every 10 seconds. Its uptime history shows one bar per minute for the last hour, with longer 24-hour, 7-day, 30-day, and lifetime views; each real probe result is carried forward for up to 10 minutes, then displayed as no recent data. Outages and recoveries open or close Upptime status-labeled issues. The maintenance dispatcher opens/closes scheduled issues labeled maintenance and status; the page surfaces these at the top even if game endpoints are all down.
 
 ## Local Probe Dry Run
 

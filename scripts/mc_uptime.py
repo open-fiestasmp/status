@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HISTORY = ROOT / "history"
 STATE_PATH = HISTORY / "probe-state.json"
 SUMMARY_PATH = HISTORY / "summary.json"
+MINUTE_HISTORY = HISTORY / "minute-uptime"
 ICON = "https://fiestamc.neocities.org/assets/img/icon-192.png"
 GENERATOR = "Upptime <https://github.com/upptime/upptime>"
 HTTP_TIMEOUT = 8
@@ -346,6 +347,7 @@ def probe_one(monitor: dict[str, Any]) -> dict[str, Any]:
         if isinstance(error, ProbeError):
             result["code"] = error.code
         result["status"] = "down"
+    result["checkedAt"] = iso_utc()
     return result
 
 
@@ -758,6 +760,36 @@ def record_sample(state: dict[str, Any], result: dict[str, Any], now: dt.datetim
             del site_state["daily"][old_day]
 
 
+def write_minute_history(results: list[dict[str, Any]], state: dict[str, Any], now: dt.datetime) -> None:
+    MINUTE_HISTORY.mkdir(parents=True, exist_ok=True)
+    for result in results:
+        if not result.get("configured", True):
+            continue
+        slug = result["slug"]
+        path = MINUTE_HISTORY / (slug + ".json")
+        if path.exists():
+            history = json.loads(path.read_text(encoding="utf-8"))
+        else:
+            history = {
+                "version": 1,
+                "slug": slug,
+                "name": result["name"],
+                "startedAt": state["sites"].get(slug, {}).get("startedAt") or iso_utc(now),
+                "probeIntervalSeconds": 300,
+                "samples": [],
+            }
+        checked_at = parse_time(result.get("checkedAt")) or now
+        sample = [int(checked_at.timestamp()), result["status"]]
+        samples = history.setdefault("samples", [])
+        if samples and samples[-1][0] == sample[0]:
+            samples[-1] = sample
+        elif not samples or samples[-1][0] < sample[0]:
+            samples.append(sample)
+        history["updatedAt"] = iso_utc(checked_at)
+        history["samples"] = samples
+        path.write_text(json.dumps(history, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
 def git_run(args: list[str], check: bool = True) -> subprocess.CompletedProcess[str]:
     result = subprocess.run(
         ["git", *args],
@@ -843,6 +875,7 @@ def update_repo(results: list[dict[str, Any]]) -> None:
             site_state["lastWrittenAt"] = iso_utc(now)
         record_sample(state, result, now)
 
+    write_minute_history(results, state, now)
     state["version"] = 1
     state["lastRun"] = iso_utc(now)
     all_issues = list_status_issues(state="all")
@@ -851,6 +884,7 @@ def update_repo(results: list[dict[str, Any]]) -> None:
     SUMMARY_PATH.write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     commit_file(STATE_PATH, "Update probe state [skip ci]")
     commit_file(SUMMARY_PATH, "Update status summary [skip ci] [upptime]")
+    commit_file(MINUTE_HISTORY, "Update minute uptime samples [skip ci]")
     git_run(["push", "origin", "HEAD:master"])
 
 

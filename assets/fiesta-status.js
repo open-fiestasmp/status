@@ -2,12 +2,22 @@
   "use strict";
 
   var summaryUrl = "https://raw.githubusercontent.com/open-fiestasmp/status/master/history/summary.json";
+  var historyUrl = "https://raw.githubusercontent.com/open-fiestasmp/status/master/history/minute-uptime/";
   var issueUrls = [
     "https://api.github.com/repos/open-fiestasmp/status/issues?state=open&labels=status&per_page=50",
     "https://api.github.com/repos/open-fiestasmp/status/issues?state=open&labels=maintenance&per_page=50"
   ];
-  var basePath = "/status";
   var latestRows = [];
+  var lastSummarySignature = "";
+  var openHistory = new Set();
+  var historyStates = new Map();
+  var historyRanges = [
+    { key: "hour", short: "1h", label: "Last hour", span: 3600, buckets: 60 },
+    { key: "day", short: "24h", label: "24 hours", span: 86400, buckets: 24 },
+    { key: "week", short: "7d", label: "7 days", span: 604800, buckets: 7 },
+    { key: "month", short: "30d", label: "30 days", span: 2592000, buckets: 30 },
+    { key: "all", short: "All", label: "Lifetime", span: 0, buckets: 60 }
+  ];
   var groups = [
     {
       title: "Public Endpoints",
@@ -116,7 +126,7 @@
       title.appendChild(node("em", "", "SMP"));
       name.appendChild(title);
       name.appendChild(node("span", "ms-brand-subtitle", "Server Status & Uptime"));
-      name.appendChild(node("span", "ms-brand-version", "Open-FiestaSMP • live checks every 5 minutes"));
+      name.appendChild(node("span", "ms-brand-version", "Page refreshes every 10 sec • probes every 5 min"));
       brandLink.appendChild(name);
       header.appendChild(brandLink);
 
@@ -279,7 +289,7 @@
     else if (degraded) title = degraded + (degraded === 1 ? " service is degraded" : " services are degraded");
     else if (unknown || !latestRows.length) title = "Waiting for the first status check";
     copy.appendChild(node("h2", "fiesta-overview-title", title));
-    copy.appendChild(node("p", "fiesta-overview-copy", "Game checks verify the Java or Bedrock status response. Website checks verify an HTTP response."));
+    copy.appendChild(node("p", "fiesta-overview-copy", "Status data refreshes every 10 seconds. Endpoint probes run about every five minutes; the one-minute timeline carries each result forward between checks."));
     var count = latestRows.length ? up + " of " + latestRows.length + " checks operational" : "No check results yet";
     if (down) count += " • " + down + (down === 1 ? " down" : " down");
     if (degraded) count += " • " + degraded + " degraded";
@@ -335,6 +345,180 @@
     return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(date);
   }
 
+  function historyState(slug) {
+    if (!historyStates.has(slug)) {
+      historyStates.set(slug, { range: "hour", data: null, loading: false, error: false });
+    }
+    return historyStates.get(slug);
+  }
+
+  function timelineBuckets(data, rangeKey) {
+    var range = historyRanges.find(function (item) { return item.key === rangeKey; }) || historyRanges[0];
+    var samples = (data.samples || []).map(function (sample) {
+      return { at: Array.isArray(sample) ? Number(sample[0]) : Date.parse(sample.at) / 1000, status: Array.isArray(sample) ? sample[1] : sample.status };
+    }).filter(function (sample) { return Number.isFinite(sample.at); }).sort(function (a, b) { return a.at - b.at; });
+    if (!samples.length) return [];
+
+    var now = Date.now() / 1000;
+    var start = range.key === "all" ? samples[0].at : now - range.span;
+    var end = now;
+    var count = range.key === "all"
+      ? (end - start <= 3600 ? 60 : Math.min(60, Math.max(1, Math.ceil((end - start) / 3600))))
+      : range.buckets;
+    var width = (end - start) / count;
+    var output = [];
+    for (var index = 0; index < count; index += 1) {
+      var left = start + index * width;
+      var right = index === count - 1 ? end : start + (index + 1) * width;
+      if (range.key === "hour") {
+        var target = Math.min(right, now);
+        var latest = null;
+        for (var sampleIndex = 0; sampleIndex < samples.length; sampleIndex += 1) {
+          if (samples[sampleIndex].at > target) break;
+          latest = samples[sampleIndex];
+        }
+        var minuteStatus = latest && target - latest.at <= 600 ? latest.status : "unknown";
+        if (minuteStatus === "degraded") minuteStatus = "mixed";
+        output.push({ start: left, end: right, status: minuteStatus, up: minuteStatus === "up" ? 60 : 0, down: minuteStatus === "down" ? 60 : 0, degraded: minuteStatus === "mixed" ? 60 : 0, covered: minuteStatus === "unknown" ? 0 : 60 });
+        continue;
+      }
+      var up = 0;
+      var down = 0;
+      var degraded = 0;
+      samples.forEach(function (sample, sampleIndex) {
+        var nextAt = sampleIndex + 1 < samples.length ? samples[sampleIndex + 1].at : Infinity;
+        var segmentStart = Math.max(left, sample.at);
+        var segmentEnd = Math.min(right, nextAt, sample.at + 600);
+        var seconds = Math.max(0, segmentEnd - segmentStart);
+        if (sample.status === "up") up += seconds;
+        else if (sample.status === "down") down += seconds;
+        else if (sample.status === "degraded") degraded += seconds;
+      });
+      var covered = up + down + degraded;
+      var ratio = covered / Math.max(1, right - left);
+      var status = "unknown";
+      if (ratio >= 0.5) {
+        if (degraded > 0 || (up > 0 && down > 0)) status = "mixed";
+        else if (down > 0) status = "down";
+        else status = "up";
+      }
+      output.push({ start: left, end: right, status: status, up: up, down: down, degraded: degraded, covered: covered });
+    }
+    return output;
+  }
+
+  function makeTimelineLabel(bucket, range) {
+    var formatter = new Intl.DateTimeFormat(undefined, {
+      month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+    });
+    var start = formatter.format(new Date(bucket.start * 1000));
+    var end = formatter.format(new Date(bucket.end * 1000));
+    if (range.key === "hour") {
+      var minuteStatus = bucket.status === "unknown" ? "No recent probe data" : bucket.status === "mixed" ? "Mixed or degraded" : statusText(bucket.status);
+      return start + " · " + minuteStatus;
+    }
+    var total = Math.max(1, bucket.end - bucket.start);
+    var upPercent = Math.round((bucket.up / total) * 100);
+    var coveragePercent = Math.round((bucket.covered / total) * 100);
+    return start + " – " + end + " · " + upPercent + "% up · " + coveragePercent + "% with recent probe data";
+  }
+
+  function renderHistory(row, details) {
+    var panel = details.querySelector(".fiesta-uptime-panel");
+    if (!panel) return;
+    var state = historyState(row.slug);
+    panel.replaceChildren();
+    if (state.loading) {
+      panel.appendChild(node("p", "fiesta-uptime-message", "Loading uptime history…"));
+      return;
+    }
+    if (state.error) {
+      panel.appendChild(node("p", "fiesta-uptime-message", "Couldn’t load probe history."));
+      var retry = node("button", "fiesta-timeline-button", "Try again");
+      retry.type = "button";
+      retry.addEventListener("click", function () { loadHistory(row, details, true); });
+      panel.appendChild(retry);
+      return;
+    }
+    if (!state.data || !state.data.samples || !state.data.samples.length) {
+      panel.appendChild(node("p", "fiesta-uptime-message", "Probe history will appear after the next completed check."));
+      return;
+    }
+
+    var controls = node("div", "fiesta-timeline-controls");
+    historyRanges.forEach(function (range) {
+      var button = node("button", "fiesta-timeline-button" + (state.range === range.key ? " is-selected" : ""), range.short);
+      button.type = "button";
+      button.setAttribute("aria-label", range.label);
+      button.setAttribute("aria-pressed", state.range === range.key ? "true" : "false");
+      button.addEventListener("click", function () {
+        state.range = range.key;
+        renderHistory(row, details);
+      });
+      controls.appendChild(button);
+    });
+    panel.appendChild(controls);
+
+    var range = historyRanges.find(function (item) { return item.key === state.range; }) || historyRanges[0];
+    var buckets = timelineBuckets(state.data, state.range);
+    var bars = node("div", "fiesta-uptime-bars");
+    bars.style.setProperty("--fiesta-bar-count", String(buckets.length));
+    bars.setAttribute("role", "img");
+    bars.setAttribute("aria-label", range.label + " uptime timeline, " + buckets.length + " time periods");
+    buckets.forEach(function (bucket) {
+      var bar = node("span", "fiesta-uptime-bar is-" + bucket.status);
+      var title = makeTimelineLabel(bucket, range);
+      bar.title = title;
+      bar.setAttribute("aria-label", title);
+      bars.appendChild(bar);
+    });
+    panel.appendChild(bars);
+    var labels = node("div", "fiesta-timeline-axis");
+    labels.appendChild(node("span", "", range.key === "hour" ? "60 minutes ago" : "Start"));
+    labels.appendChild(node("span", "", "Now"));
+    panel.appendChild(labels);
+
+    var legend = node("div", "fiesta-timeline-legend");
+    [["is-up", "Up"], ["is-down", "Down"], ["is-mixed", "Mixed"], ["is-unknown", "No recent data"]].forEach(function (item) {
+      var entry = node("span", "fiesta-timeline-key");
+      entry.appendChild(node("i", item[0]));
+      entry.appendChild(node("span", "", item[1]));
+      legend.appendChild(entry);
+    });
+    panel.appendChild(legend);
+    panel.appendChild(node("p", "fiesta-uptime-message", "The 1h view has one bar per minute. Wider ranges group the timeline into larger periods. Probes run about every five minutes; a result is carried forward for up to 10 minutes, then shown as no recent data."));
+    var firstRawSample = state.data.samples[0];
+    var firstSampleAt = Array.isArray(firstRawSample) ? Number(firstRawSample[0]) * 1000 : Date.parse(firstRawSample.at);
+    var firstSample = new Date(firstSampleAt);
+    var coverage = "Probe history starts " + new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(firstSample) + ".";
+    if (range.key === "all") panel.appendChild(node("p", "fiesta-uptime-message", coverage));
+  }
+
+  function loadHistory(row, details, force) {
+    var state = historyState(row.slug);
+    if (state.loading || (!force && state.data)) {
+      renderHistory(row, details);
+      return;
+    }
+    state.loading = true;
+    state.error = false;
+    renderHistory(row, details);
+    fetch(historyUrl + encodeURIComponent(row.slug) + ".json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("History request failed");
+        return response.json();
+      })
+      .then(function (data) {
+        if (!Array.isArray(data.samples)) throw new Error("Invalid history data");
+        state.data = data;
+      })
+      .catch(function () { state.error = true; })
+      .then(function () {
+        state.loading = false;
+        renderHistory(row, details);
+      });
+  }
+
   function addMonitorRow(parent, label, value, valueClass) {
     var row = node("div", "fiesta-monitor-row");
     row.appendChild(node("span", "", label));
@@ -359,7 +543,7 @@
 
     var body = node("div", "ms-dir-body fiesta-monitor-body");
     addMonitorRow(body, "Status", statusText(row.status), statusClass(row.status));
-    addMonitorRow(body, "Uptime", row.uptime || "—");
+    addMonitorRow(body, "Lifetime uptime", row.uptime || "—");
     var response = row.responseTime !== undefined && row.responseTime !== null ? row.responseTime + " ms" : "—";
     addMonitorRow(body, "Response", response);
     addMonitorRow(body, "Last checked", checkedAt(row.lastUpdated));
@@ -368,9 +552,24 @@
     var detail = readableDetail(row);
     if (detail) body.appendChild(node("p", "fiesta-monitor-detail is-down", detail));
 
-    var link = node("a", "", "View check history");
-    link.href = basePath + "/history/" + encodeURIComponent(row.slug);
-    body.appendChild(link);
+    var details = node("details", "fiesta-uptime-details");
+    details.dataset.historySlug = row.slug;
+    details.open = openHistory.has(row.slug);
+    var summary = node("summary", "fiesta-uptime-summary");
+    summary.appendChild(node("span", "", "Uptime history"));
+    summary.appendChild(node("span", "fiesta-uptime-summary-hint", "minute view"));
+    details.appendChild(summary);
+    details.appendChild(node("div", "fiesta-uptime-panel"));
+    details.addEventListener("toggle", function () {
+      if (details.open) {
+        openHistory.add(row.slug);
+        loadHistory(row, details, false);
+      } else {
+        openHistory.delete(row.slug);
+      }
+    });
+    body.appendChild(details);
+    if (details.open) loadHistory(row, details, true);
     card.appendChild(body);
     return card;
   }
@@ -384,7 +583,12 @@
       filters.classList.add("fiesta-hidden-native-status");
     }
     var old = main.querySelector(":scope > .fiesta-service-groups");
-    if (old) old.remove();
+    if (old) {
+      Array.prototype.forEach.call(old.querySelectorAll("details[data-history-slug]"), function (details) {
+        if (details.open) openHistory.add(details.dataset.historySlug);
+      });
+      old.remove();
+    }
     var container = node("section", "fiesta-service-groups");
     groups.forEach(function (group) {
       var section = node("section", "fiesta-group");
@@ -481,11 +685,16 @@
         return response.json();
       })
       .then(function (rows) {
-        latestRows = Array.isArray(rows) ? rows : [];
+        var incoming = Array.isArray(rows) ? rows : [];
+        var signature = JSON.stringify(incoming.map(function (row) {
+          return [row.slug, row.lastUpdated, row.status, row.uptime, row.responseTime, row.playersOnline];
+        }));
+        if (signature === lastSummarySignature) return;
+        lastSummarySignature = signature;
+        latestRows = incoming;
         renderAll();
       })
       .catch(function () {
-        latestRows = [];
         renderAll();
       });
   }
@@ -498,8 +707,8 @@
       attempts += 1;
       if (renderAll() || attempts > 80) window.clearInterval(waitForApp);
     }, 250);
-    window.setInterval(refreshSummary, 60000);
-    window.setInterval(refreshIssues, 300000);
+    window.setInterval(refreshSummary, 10000);
+    window.setInterval(refreshIssues, 60000);
   }
 
   if (document.readyState === "loading") {
