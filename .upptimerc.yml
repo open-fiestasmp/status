@@ -1,31 +1,103 @@
-# Change these first
-owner: upptime # Your GitHub organization or username, where this repository lives
-repo: upptime # The name of this repository
+owner: open-fiestasmp
+repo: status
+user-agent: open-fiestasmp
+
+# The upstream generic Uptime CI is replaced by mc-uptime.yml. Game endpoints
+# use Minecraft SLP and RakNet probes in scripts/mc_uptime.py.
+skipDeleteIssues: true
+skipDescriptionUpdate: true
+skipTopicsUpdate: true
+skipHomepageUpdate: true
+
+secrets:
+  - DISCORD_WEBHOOK_URL
 
 sites:
-  - name: Google
-    url: https://www.google.com
-  - name: Wikipedia
-    url: https://en.wikipedia.org
-  - name: Hacker News
-    url: https://news.ycombinator.com
-  - name: Secret Site
-    url: $SECRET_SITE
+  - name: FiestaSMP Java (Oracle Proxy)
+    slug: java-edition
+    url: https://fiestamc.neocities.org/
+    check: tcp-ping
+    port: 25565
+    icon: https://fiestamc.neocities.org/assets/img/icon-192.png
+  - name: FiestaSMP Bedrock / Geyser (Oracle Proxy)
+    slug: bedrock-edition
+    url: https://fiestamc.neocities.org/
+    port: 19132
+    icon: https://fiestamc.neocities.org/assets/img/icon-192.png
+  - name: Luna Java Endpoint
+    slug: luna-java-endpoint
+    url: https://fiestamc.neocities.org/
+    check: tcp-ping
+    port: 25565
+    icon: https://fiestamc.neocities.org/assets/img/icon-192.png
+  - name: Luna Bedrock Endpoint
+    slug: luna-bedrock-endpoint
+    url: https://fiestamc.neocities.org/
+    port: 19132
+    icon: https://fiestamc.neocities.org/assets/img/icon-192.png
+  - name: Website
+    slug: website
+    url: https://fiestamc.neocities.org/
+    icon: https://fiestamc.neocities.org/assets/img/icon-192.png
+  - name: News
+    slug: news
+    url: https://fiestamc.neocities.org/news
+    icon: https://fiestamc.neocities.org/assets/img/icon-192.png
+  - name: Updates
+    slug: updates
+    url: https://fiestamc.neocities.org/updates/
+    icon: https://fiestamc.neocities.org/assets/img/icon-192.png
+  - name: Connection Test
+    slug: connection-test
+    url: https://fiestamc.neocities.org/network
+    icon: https://fiestamc.neocities.org/assets/img/icon-192.png
+  - name: Fiesta Login
+    slug: fiesta-login
+    url: https://fiesta.debarkak.xyz/login
+    icon: https://fiestamc.neocities.org/assets/img/icon-192.png
+  - name: BlueMap
+    slug: bluemap
+    url: http://fiesta.debarkak.xyz:8100/
+    icon: https://fiestamc.neocities.org/assets/img/icon-192.png
 
 status-website:
-  # Add your custom domain name, or remove the `cname` line if you don't have a domain
-  # Uncomment the `baseUrl` line if you don't have a custom domain and add your repo name there
-  cname: demo.upptime.js.org
-  # baseUrl: /your-repo-name
-  logoUrl: https://raw.githubusercontent.com/upptime/upptime.js.org/master/static/img/icon.svg
-  name: Upptime
-  introTitle: "**Upptime** is the open-source uptime monitor and status page, powered entirely by GitHub."
-  introMessage: This is a sample status page which uses **real-time** data from our [GitHub repository](https://github.com/upptime/upptime). No server required — just GitHub Actions, Issues, and Pages. [**Get your own for free**](https://github.com/upptime/upptime)
+  baseUrl: /status
+  name: "FiestaSMP Status • Open-FiestaSMP"
+  logoUrl: https://fiestamc.neocities.org/assets/img/icon-192.png
+  favicon: https://fiestamc.neocities.org/assets/img/favicon-32.png
+  theme: dark
+  themeUrl: https://open-fiestasmp.github.io/status/assets/fiesta-status-theme.css
+  introTitle: "FiestaSMP infrastructure status"
+  introMessage: "Live checks cover the player-facing Java and Bedrock endpoints, web pages, login, and BlueMap. Checks run on GitHub Actions."
+  customBodyHtml: '<div id="fiesta-status-banner" class="fiesta-banner-region" aria-live="polite"></div>'
+  scripts:
+    - src: https://open-fiestasmp.github.io/status/assets/fiesta-status.js
   navbar:
     - title: Status
-      href: /
-    - title: GitHub
-      href: https://github.com/$OWNER/$REPO
+      href: https://open-fiestasmp.github.io/status/
+    - title: Home
+      href: https://fiestamc.neocities.org/
+    - title: Rules
+      href: https://fiestamc.neocities.org/terms.html
+    - title: Gallery
+      href: https://fiestamc.neocities.org/gallery.html
+    - title: Downloads
+      href: https://fiestamc.neocities.org/downloads.html
+    - title: Live Map
+      href: https://fiesta.debarkak.xyz/map/
+    - title: News & Updates
+      href: https://fiestamc.neocities.org/news/
+    - title: Support
+      href: https://fiestamc.neocities.org/contactsupport.html
 
-# Upptime also supports notifications, assigning issues, and more
-# See https://upptime.js.org/docs/configuration
+i18n:
+  allSystemsOperational: "All configured FiestaSMP systems are operational."
+  activeIncidents: "Active incidents"
+  footer: "FiestaSMP • Player-Run Minecraft Survival • © 2019 - 2026 debarkak • 2026 - 2027 FiestaSMP Team"
+  up: "Operational"
+  down: "Down"
+  liveStatus: "Service status"
+
+workflowSchedule:
+  graphs: "17 18 * * *"
+  staticSite: "41 1 * * *"

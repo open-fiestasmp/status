@@ -1,0 +1,60 @@
+name: Maintenance Notice
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Start or end a maintenance notice
+        type: choice
+        options:
+          - start
+          - end
+        required: true
+      title:
+        description: Maintenance title; use the same title to end the window
+        type: string
+        required: true
+      affected_services:
+        description: Comma-separated service slugs, or all
+        type: string
+        required: false
+        default: all
+      message:
+        description: Player-facing maintenance details
+        type: string
+        required: false
+      start_time:
+        description: ISO 8601 time with timezone; blank means now
+        type: string
+        required: false
+      end_time:
+        description: ISO 8601 scheduled end time with timezone
+        type: string
+        required: false
+      issue_number:
+        description: Optional exact issue number when ending a window
+        type: string
+        required: false
+
+permissions:
+  issues: write
+
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+      - name: Open or close maintenance issue
+        run: python3 scripts/maintenance.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          MAINTENANCE_ACTION: ${{ inputs.action }}
+          MAINTENANCE_TITLE: ${{ inputs.title }}
+          MAINTENANCE_AFFECTED_SERVICES: ${{ inputs.affected_services }}
+          MAINTENANCE_MESSAGE: ${{ inputs.message }}
+          MAINTENANCE_START_TIME: ${{ inputs.start_time }}
+          MAINTENANCE_END_TIME: ${{ inputs.end_time }}
+          MAINTENANCE_ISSUE_NUMBER: ${{ inputs.issue_number }}
