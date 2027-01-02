@@ -1,11 +1,11 @@
 url: "https://fiestamc.neocities.org/"
 status: up
 code: 200
-responseTime: 782
-lastUpdated: 2026-12-31T23:28:16Z
+responseTime: 639
+lastUpdated: 2027-01-02T00:44:09Z
 startTime: 2026-12-28T09:09:29Z
 generator: Upptime <https://github.com/upptime/upptime>
-motd: "FIESTA SMP » chat replay\n“do u have moss?”"
+motd: "FIESTA SMP"
 playersOnline: 0
 playersMax: 0
 version: "Velocity 1.7.2-26.4.1"
