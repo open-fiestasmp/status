@@ -1,12 +1,12 @@
 url: "https://fiestamc.neocities.org/"
 status: up
 code: 200
-responseTime: 295
-lastUpdated: 2026-12-31T23:28:16Z
+responseTime: 217
+lastUpdated: 2027-01-02T00:44:09Z
 startTime: 2026-12-28T09:09:29Z
 generator: Upptime <https://github.com/upptime/upptime>
-motd: "FIESTA SMP » Fiesta archive"
+motd: "FIESTA SMP"
 version: "26.71"
 playersOnline: 0
 playersMax: 1
-levelName: "Zombo has filed a workplace safety complaint."
+levelName: "Another Geyser server."
